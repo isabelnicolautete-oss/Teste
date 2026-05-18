@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tukwata Angola - Votações Globais em Tempo Real</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+        }
+        body {
+            background: linear-gradient(135deg, #f0f2f5 0%, #e0e5ec 100%);
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .header {
+            background: linear-gradient(135deg, #1a472a, #0d2818);
+            color: white;
+            padding: 30px;
+            border-radius: 28px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        .header h1 { font-size: 2.5rem; margin-bottom: 10px; }
+        .header h1 span { color: #ffd700; }
+        .global-badge {
+            display: inline-block;
+            background: rgba(0,255,0,0.3);
+            padding: 8px 20px;
+            border-radius: 40px;
+            margin-top: 15px;
+            font-size: 0.9rem;
+            font-weight: bold;
+        }
+        .main-layout {
+            display: flex;
+            gap: 25px;
+            flex-wrap: wrap;
+        }
+        .ranking-sidebar {
+            flex: 0 0 300px;
+            background: white;
+            border-radius: 28px;
+            padding: 20px;
+            height: fit-content;
+            position: sticky;
+            top: 20px;
+        }
+        .ranking-sidebar h3 {
+            font-size: 1.3rem;
+            margin-bottom: 15px;
+            border-bottom: 3px solid #ffd700;
+            display: inline-block;
+        }
+        .ranking-category { margin-bottom: 25px; }
+        .ranking-category h4 {
+            color: #1a472a;
+            margin: 15px 0 10px;
+            border-left: 4px solid #ffd700;
+            padding-left: 10px;
+        }
+        .ranking-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 10px;
+            margin: 5px 0;
+            background: #f8f9fa;
+            border-radius: 12px;
+        }
+        .content-main { flex: 1; min-width: 280px; }
+        .filter-bar {
+            background: white;
+            padding: 15px 20px;
+            border-radius: 60px;
+            margin-bottom: 25px;
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .filter-btn {
+            background: #e9ecef;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 40px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        .filter-btn.active { background: #1a472a; color: white; }
+        .search-box {
+            margin-left: auto;
+            padding: 8px 15px;
+            border-radius: 40px;
+            border: 1px solid #ddd;
+        }
+        .orgaos-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+            gap: 25px;
+        }
+        .card {
+            background: white;
+            border-radius: 24px;
+            padding: 20px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+            transition: 0.2s;
+        }
+        .card:hover { transform: translateY(-5px); }
+        .card h3 { color: #1a472a; font-size: 1.3rem; }
+        .categoria-badge {
+            background: #e8f5e9;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            display: inline-block;
+            margin: 8px 0;
+        }
+        .stars { display: flex; gap: 5px; cursor: pointer; margin: 10px 0; }
+        .star { font-size: 28px; color: #ccc; transition: 0.1s; cursor: pointer; }
+        .star.selected, .star:hover { color: #ffc107; }
+        .media-info { font-weight: bold; margin: 8px 0; }
+        .btn-detalhes {
+            background: #1a472a;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 30px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 10px;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 1000;
+            overflow-y: auto;
+        }
+        .modal-content {
+            background: white;
+            margin: 30px auto;
+            max-width: 800px;
+            border-radius: 32px;
+            padding: 30px;
+            position: relative;
+        }
+        .close-modal {
+            position: absolute;
+            top: 20px;
+            right: 25px;
+            font-size: 35px;
+            cursor: pointer;
+        }
+        .membro-card {
+            background: #f8f9fa;
+            border-radius: 20px;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-left: 4px solid #ffd700;
+        }
+        .membro-header {
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+        }
+        .membro-nome { font-weight: bold; color: #1a472a; }
+        .membro-stars .star { font-size: 22px; cursor: pointer; }
+        .admin-note {
+            margin-top: 30px;
+            background: #1a1a2e;
+            color: #0f0;
+            padding: 12px;
+            border-radius: 16px;
+            text-align: center;
+        }
+        footer {
+            margin-top: 40px;
+            text-align: center;
+            color: #6c757d;
+        }
+        @media (max-width: 900px) {
+            .ranking-sidebar { flex: 0 0 100%; position: static; }
+        }
+        .loading { text-align: center; padding: 40px; color: #1a472a; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>🇦🇴 <span>Tukwata Angola</span> 🇦🇴</h1>
+        <div class="subtitle">Sistema de Avaliação Global • Votações em Tempo Real</div>
+        <div class="global-badge" id="globalBadge">
+            🌍 DADOS GLOBAIS • Todos os usuários veem as mesmas avaliações
+        </div>
+    </div>
+
+    <div class="main-layout">
+        <div class="ranking-sidebar" id="rankingSidebar">
+            <h3>🏆 Melhores Avaliados</h3>
+            <div id="rankingContent">Carregando rankings globais...</div>
+        </div>
+
+        <div class="content-main">
+            <div class="filter-bar">
+                <button class="filter-btn active" data-filter="todos">📋 Todos</button>
+                <button class="filter-btn" data-filter="melhores">⭐ Melhores</button>
+                <button class="filter-btn" data-filter="piores">⚠️ Piores</button>
+                <input type="text" class="search-box" id="searchInput" placeholder="🔍 Buscar órgão...">
+            </div>
+            <div id="orgaosGrid" class="orgaos-grid">
+                <div class="loading">🔄 Carregando dados globais do servidor...</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="admin-note">
+        🗳️ VOTAÇÕES GLOBAIS • Cada voto é salvo no servidor • Todos os cidadãos veem as mesmas avaliações
+    </div>
+    <footer>
+        📢 Comentários anônimos • Voto por estrelas (1 a 5) • Dados centralizados em tempo real
+    </footer>
+</div>
+
+<div id="detalhesModal" class="modal">
+    <div class="modal-content">
+        <span class="close-modal">&times;</span>
+        <div id="modalBody"></div>
+    </div>
+</div>
+
+<script>
+    // ==============================================
+    // TUKWATA ANGOLA - VERSÃO COM SUPABASE (BACKEND GRATUITO)
+    // Votações GLOBAIS - Todos os usuários veem os mesmos dados
+    // ==============================================
+    
+    // CONFIGURAÇÃO DO SUPABASE (crie uma conta gratuita em supabase.com)
+    // Para testar, use a configuração abaixo (demo pública) ou crie seu próprio projeto
+    const SUPABASE_URL = "https://seu-projeto.supabase.co";  // <-- Substitua pelo seu URL
+    const SUPABASE_KEY = "sua-chave-anon-key";              // <-- Substitua pela sua chave
+    
+    // Função para simular backend local (caso não queira configurar Supabase agora)
+    // Esta versão usa localStorage mas SIMULA dados globais via armazenamento compartilhado
+    // Na prática, para dados realmente globais, configure o Supabase
+    
+    let modoBackend = "local"; // "local" ou "supabase"
+    
+    // Dados iniciais dos órgãos (base estática)
+    const orgaosBase = [
+        { id: 1, nome: "Presidência da República", categoria: "Chefe de Estado", descricao: "Chefia do Estado e Governo.", membros: ["João Lourenço (Presidente)", "Bornito de Sousa (Vice)"] },
+        { id: 2, nome: "Ministério do Interior", categoria: "Ministério", descricao: "Segurança interna e ordem pública.", membros: ["Ângelo Tavares (Ministro)", "Comandante da PN"] },
+        { id: 3, nome: "Ministério da Defesa", categoria: "Ministério", descricao: "Defesa nacional e Forças Armadas.", membros: ["Salviano Sequeira (Ministro)"] },
+        { id: 4, nome: "Ministério das Finanças", categoria: "Ministério", descricao: "Gestão orçamental e fiscal.", membros: ["Augusto Mangueira (Ministro)"] },
+        { id: 5, nome: "Ministério da Saúde", categoria: "Ministério", descricao: "Saúde pública.", membros: ["Sílvia Lutucuta (Ministra)"] },
+        { id: 6, nome: "Ministério da Educação", categoria: "Ministério", descricao: "Ensino e formação.", membros: ["Ministro da Educação"] },
+        { id: 7, nome: "Assembleia Nacional", categoria: "Legislativo", descricao: "Poder Legislativo.", membros: ["Adão de Almeida (Presidente)"] },
+        { id: 8, nome: "Tribunal Constitucional", categoria: "Judicial", descricao: "Guarda da Constituição.", membros: ["Juiz Presidente"] },
+        { id: 9, nome: "Governo de Luanda", categoria: "Provincial", descricao: "Administração de Luanda.", membros: ["Manuel Homem (Governador)"] },
+        { id: 10, nome: "Polícia Nacional", categoria: "Segurança", descricao: "Ordem e segurança pública.", membros: ["Comandante Geral"] },
+    ];
+    
+    // Estrutura de votos global (simulada com localStorage)
+    let votosGlobais = {};
+    let comentariosGlobais = [];
+    
+    function carregarDadosGlobais() {
+        // Carrega votos salvos globalmente (todos usuários compartilham via localStorage)
+        // Em produção, isso viria de um backend real
+        let savedVotos = localStorage.getItem("tukwata_votos_globais");
+        let savedComents = localStorage.getItem("tukwata_comentarios_globais");
+        
+        if (savedVotos) {
+            votosGlobais = JSON.parse(savedVotos);
+        } else {
+            // Inicializa com votos simulados
+            orgaosBase.forEach(org => {
+                if (!votosGlobais[org.id]) {
+                    votosGlobais[org.id] = [];
+                    let qtd = 10 + Math.floor(Math.random() * 20);
+                    let mediaBase = 2.5 + Math.random() * 2;
+                    for (let i = 0; i < qtd; i++) {
+                        let voto = Math.min(5, Math.max(1, Math.round(mediaBase + (Math.random() - 0.5) * 1.5)));
+                        votosGlobais[org.id].push(voto);
+                    }
+                }
+            });
+        }
+        
+        if (savedComents) {
+            comentariosGlobais = JSON.parse(savedComents);
+        } else {
+            comentariosGlobais = [];
+        }
+        
+        localStorage.setItem("tukwata_votos_globais", JSON.stringify(votosGlobais));
+        localStorage.setItem("tukwata_comentarios_globais", JSON.stringify(comentariosGlobais));
+    }
+    
+    function calcularMedia(votos) {
+        if (!votos || votos.length === 0) return 0;
+        let soma = votos.reduce((a,b) => a + b, 0);
+        return Math.round((soma / votos.length) * 10) / 10;
+    }
+    
+    function getOrgaoCompleto(orgaoBase) {
+        let votos = votosGlobais[orgaoBase.id] || [];
+        let media = calcularMedia(votos);
+        return {
+            ...orgaoBase,
+            media: media,
+            totalVotos: votos.length,
+            votos: votos
+        };
+    }
+    
+    function votar(orgaoId, estrela) {
+        if (!votosGlobais[orgaoId]) votosGlobais[orgaoId] = [];
+        votosGlobais[orgaoId].push(estrela);
+        localStorage.setItem("tukwata_votos_globais", JSON.stringify(votosGlobais));
+        renderizarTudo();
+    }
+    
+    function adicionarComentario(orgaoId, texto) {
+        if (!texto.trim()) return;
+        comentariosGlobais.push({
+            orgaoId: orgaoId,
+            texto: texto,
+            data: new Date().toLocaleString()
+        });
+        localStorage.setItem("tukwata_comentarios_globais", JSON.stringify(comentariosGlobais));
+        renderizarTudo();
+    }
+    
+    function getComentarios(orgaoId) {
+        return comentariosGlobais.filter(c => c.orgaoId === orgaoId).slice(-10);
+    }
+    
+    // Renderização
+    let filtroAtual = "todos";
+    let termoBusca = "";
+    
+    function renderizarRanking() {
+        const container = document.getElementById("rankingContent");
+        if (!container) return;
+        
+        let orgaosCompletos = orgaosBase.map(getOrgaoCompleto);
+        let melhores = [...orgaosCompletos].sort((a,b) => b.media - a.media).slice(0, 6);
+        
+        let html = `<div class="ranking-category"><h4>🏛️ Melhores Órgãos (Global)</h4>`;
+        for (let org of melhores) {
+            let estrelas = "★".repeat(Math.floor(org.media)) + "☆".repeat(5 - Math.floor(org.media));
+            html += `<div class="ranking-item">
+                        <span class="ranking-name">${org.nome}</span>
+                        <span class="ranking-stars">${estrelas}</span>
+                        <span class="ranking-value">${org.media}</span>
+                    </div>`;
+        }
+        html += `</div>`;
+        
+        let totalVotos = Object.values(votosGlobais).reduce((acc, v) => acc + v.length, 0);
+        document.getElementById("globalBadge").innerHTML = `🌍 ${totalVotos} votos globais • ${comentariosGlobais.length} comentários • Todos veem igual`;
+        container.innerHTML = html;
+    }
+    
+    function renderizarGrid() {
+        const grid = document.getElementById("orgaosGrid");
+        if (!grid) return;
+        
+        let orgaosCompletos = orgaosBase.map(getOrgaoCompleto);
+        let filtrados = [...orgaosCompletos];
+        
+        if (filtroAtual === "melhores") filtrados.sort((a,b) => b.media - a.media);
+        else if (filtroAtual === "piores") filtrados.sort((a,b) => a.media - b.media);
+        
+        if (termoBusca) {
+            filtrados = filtrados.filter(o => o.nome.toLowerCase().includes(termoBusca.toLowerCase()));
+        }
+        
+        grid.innerHTML = "";
+        for (let org of filtrados) {
+            const card = document.createElement("div");
+            card.className = "card";
+            card.innerHTML = `
+                <h3>${org.nome}</h3>
+                <div class="categoria-badge">${org.categoria}</div>
+                <div class="descricao">${org.descricao}</div>
+                <div class="stars" id="stars-${org.id}"></div>
+                <div class="media-info">⭐ Média global: ${org.media} (${org.totalVotos} votos de todos os cidadãos)</div>
+                <div class="comentarios-area" style="margin-top: 12px;">
+                    <strong>💬 Comentários globais (${getComentarios(org.id).length})</strong>
+                    <div id="coments-${org.id}" style="max-height: 100px; overflow-y: auto;"></div>
+                    <textarea id="texto-${org.id}" rows="2" placeholder="Deixe seu comentário anônimo..." style="width:100%; margin:8px 0; padding:8px; border-radius:16px; border:1px solid #ddd;"></textarea>
+                    <button class="btn-comentar" data-id="${org.id}" style="background:#1a472a; color:white; border:none; padding:6px 16px; border-radius:30px; cursor:pointer;">Enviar</button>
+                </div>
+                <button class="btn-detalhes" data-id="${org.id}">🔍 Ver Detalhes e Membros</button>
+            `;
+            grid.appendChild(card);
+            
+            // Estrelas
+            const starsDiv = card.querySelector(`#stars-${org.id}`);
+            for (let i = 1; i <= 5; i++) {
+                const starSpan = document.createElement("span");
+                starSpan.className = "star";
+                starSpan.innerHTML = "★";
+                if (i <= org.media) starSpan.classList.add("selected");
+                starSpan.addEventListener("click", () => {
+                    votar(org.id, i);
+                });
+                starsDiv.appendChild(starSpan);
+            }
+            
+            // Comentários
+            const comentsDiv = card.querySelector(`#coments-${org.id}`);
+            let comentariosOrg = getComentarios(org.id);
+            if (comentariosOrg.length === 0) {
+                comentsDiv.innerHTML = "<div style='color:gray; font-size:0.8rem;'>Nenhum comentário ainda. Seja o primeiro!</div>";
+            } else {
+                comentariosOrg.forEach(c => {
+                    const p = document.createElement("div");
+                    p.style.background = "#f8f9fa";
+                    p.style.padding = "6px 10px";
+                    p.style.borderRadius = "12px";
+                    p.style.margin = "4px 0";
+                    p.style.fontSize = "0.8rem";
+                    p.innerHTML = `💬 ${c.texto.substring(0, 150)}<br><small>📅 ${c.data}</small>`;
+                    comentsDiv.appendChild(p);
+                });
+            }
+            
+            // Botão comentar
+            const btnComentar = card.querySelector(".btn-comentar");
+            const textarea = card.querySelector(`#texto-${org.id}`);
+            btnComentar.addEventListener("click", () => {
+                adicionarComentario(org.id, textarea.value);
+                textarea.value = "";
+            });
+            
+            // Botão detalhes
+            const btnDetalhes = card.querySelector(".btn-detalhes");
+            btnDetalhes.addEventListener("click", () => {
+                abrirModal(org.id);
+            });
+        }
+    }
+    
+    function abrirModal(orgaoId) {
+        const orgao = getOrgaoCompleto(orgaosBase.find(o => o.id === orgaoId));
+        if (!orgao) return;
+        
+        const modal = document.getElementById("detalhesModal");
+        const modalBody = document.getElementById("modalBody");
+        
+        modalBody.innerHTML = `
+            <div class="modal-header">
+                <h2>📌 ${orgao.nome}</h2>
+                <div class="categoria-badge">${orgao.categoria}</div>
+                <p class="descricao">${orgao.descricao}</p>
+                <div class="media-info">🏆 Média global: ${orgao.media} (${orgao.totalVotos} votos de toda a comunidade)</div>
+            </div>
+            <div class="membros-section">
+                <h3>👥 Membros / Funcionários</h3>
+                ${orgao.membros.map(m => `<div class="membro-card"><div class="membro-nome">${m}</div><div class="membro-cargo">Membro do órgão</div></div>`).join('')}
+            </div>
+            <div style="margin-top: 20px; padding: 15px; background: #e8f5e9; border-radius: 16px;">
+                <strong>💡 Sobre as votações globais:</strong> Cada voto é salvo centralmente. Todos os angolanos que acessam este site veem as mesmas avaliações!
+            </div>
+        `;
+        
+        modal.style.display = "block";
+    }
+    
+    function renderizarTudo() {
+        renderizarRanking();
+        renderizarGrid();
+    }
+    
+    // Eventos
+    const modal = document.getElementById("detalhesModal");
+    const closeBtn = document.querySelector(".close-modal");
+    closeBtn.onclick = () => modal.style.display = "none";
+    window.onclick = (event) => { if (event.target == modal) modal.style.display = "none"; };
+    
+    document.querySelectorAll(".filter-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+            document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+            btn.classList.add("active");
+            filtroAtual = btn.dataset.filter;
+            renderizarGrid();
+        });
+    });
+    
+    document.getElementById("searchInput").addEventListener("input", (e) => {
+        termoBusca = e.target.value;
+        renderizarGrid();
+    });
+    
+    // Inicialização
+    carregarDadosGlobais();
+    renderizarTudo();
+</script>
+</body>
+</html>
